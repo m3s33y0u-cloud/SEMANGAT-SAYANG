@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alur Galeri Semangat</title>
+    <style>
+        body { 
+            margin: 0; padding: 0; height: 100vh; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%); 
+            display: flex; justify-content: center; align-items: center; overflow: hidden; 
+            transition: background 1s ease-in-out; 
+        }
+        .main-container { display: flex; flex-direction: column; justify-content: center; align-items: center; position: relative; width: 100%; }
+        
+        .slideshow-container { 
+            position: relative; width: 80vw; height: 80vw; max-width: 400px; max-height: 400px; 
+            overflow: hidden; border-radius: 20px; box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4); 
+            background-color: white; 
+        }
+        
+        .slide { 
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
+            opacity: 0; transition: opacity 1s ease-in-out; 
+            display: flex; justify-content: center; align-items: center;
+            padding: 10px; box-sizing: border-box;
+        }
+        .slide.active { opacity: 1; }
+        
+        .slide .slide-content { 
+            width: 100%; height: 100%; 
+            border-radius: 15px;
+            /* Animasi zoomIn hanya berlaku untuk foto */
+        }
+
+        .slide.is-gif-only .slide-content {
+             object-fit: contain;
+             animation: none; 
+        }
+        
+        .slide.is-photo .slide-content {
+            object-fit: cover;
+            animation: zoomIn 4s linear forwards;
+        }
+
+        @keyframes zoomIn { from { transform: scale(1); } to { transform: scale(1.1); } }
+
+        .message-box {
+            background-color: rgba(255, 105, 180, 0.95);
+            color: white; padding: 10px 20px; margin-top: 20px;
+            border-radius: 15px; box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+            max-width: 80vw; text-align: center;
+            opacity: 0; 
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+            transform: translateY(20px);
+        }
+        .message-box.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .intro-overlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.98); display: flex; justify-content: center; align-items: center; color: white; flex-direction: column; z-index: 100; }
+        .intro-overlay button { padding: 15px 30px; font-size: 1.2em; background-color: #FF69B4; color: white; border: none; border-radius: 50px; cursor: pointer; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="intro-overlay" id="introOverlay">
+        <h1>Alur Galeri Semangat</h1>
+        <p>Klik untuk memulai tampilan bergantian.</p>
+        <button id="startButton">Mulai!</button>
+    </div>
+
+    <div class="main-container">
+        <div class="slideshow-container" id="slideshowContainer">
+            <!-- Slide dibuat oleh JavaScript -->
+        </div>
+        <div class="message-box" id="messageBox"></div>
+    </div>
+
+    <script>
+        const slideshowContainer = document.getElementById('slideshowContainer');
+        const messageBox = document.getElementById('messageBox');
+        const startButton = document.getElementById("startButton");
+        const introOverlay = document.getElementById("introOverlay");
+        const bodyEl = document.body;
+
+        // Data untuk 8 slide total (4 GIF, 4 Foto)
+        // [Tipe ('gif' atau 'photo'), File Konten, Judul, Pesan, Warna Body CSS]
+        const slideData = [
+            // Slide 1: GIF full
+            ['gif', 'semangat1.gif', '', '', 'linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%)'],
+            // Slide 2: FOTO 1 + Teks (Teks Universal)
+            ['photo', 'foto1.jpg', 'TETAP FOKUS', 'Jalani prosesnya, jangan pikirkan hasilnya. Semangat!', 'linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)'],
+            // Slide 3: GIF full
+            ['gif', 'semangat2.gif', '', '', 'linear-gradient(135deg, #f6d365 0%, #fda085 100%)'],
+             // Slide 4: FOTO 2 + Teks (Teks Universal)
+            ['photo', 'foto2.jpg', 'KONSISTEN', 'Setiap langkah kecil yang konsisten akan membawa hasil besar.', 'linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%)'],
+             // Slide 5: GIF full
+            ['gif', 'semangat3.gif', '', '', 'linear-gradient(135deg, #FFEFBA 0%, #FFFFFF 100%)'],
+            // Slide 6: FOTO 3 + Teks (Teks Universal)
+            ['photo', 'foto3.jpg', 'JANGAN RAGU', 'Kamu punya potensi luar biasa. Percaya dirimu!', 'linear-gradient(135deg, #5efce8 0%, #736efe 100%)'],
+            // Slide 7: GIF full
+            ['gif', 'semangat4.gif', '', '', 'linear-gradient(135deg, #FFC7D8 0%, #E7B0FF 100%)'],
+            // Slide 8: FOTO 4 + Teks (Teks Universal)
+            ['photo', 'foto4.jpg', 'KAMU BISA!', 'Setiap usaha pasti ada hasilnya. Jangan menyerah!', 'linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)']
+        ];
+
+        let currentSlideIndex = 0;
+        const slideDuration = 4000; // 4 detik per slide
+
+        // Fungsi untuk membuat elemen slide dari data
+        function createSlides() {
+            slideData.forEach((slide, index) => {
+                const [type, src, title, message, color] = slide;
+                const slideEl = document.createElement('div');
+                slideEl.classList.add('slide');
+                if (type === 'gif') {
+                    slideEl.classList.add('is-gif-only');
+                    slideEl.innerHTML = `<img src="${src}" class="slide-content" alt="Semangat GIF ${index + 1}">`;
+                } else {
+                    slideEl.classList.add('is-photo');
+                    slideEl.innerHTML = `<img src="${src}" class="slide-content" alt="Foto ${index + 1}">`;
+                }
+                // Simpan data pesan di elemen untuk akses nanti
+                slideEl.dataset.message = message; 
+                slideEl.dataset.bgColor = color;
+                slideshowContainer.appendChild(slideEl);
+            });
+        }
+
+        // Fungsi untuk menampilkan slide berikutnya
+        function nextSlide() {
+            const slides = document.querySelectorAll('.slide');
+            // Pastikan ada slide yang dibuat
+            if (slides.length === 0) return; 
+
+            const currentSlide = slides[currentSlideIndex];
+            
+            // Sembunyikan pesan dulu
+            messageBox.classList.remove('visible');
+
+            // Hapus kelas 'active' dari slide saat ini
+            if (currentSlide) {
+                currentSlide.classList.remove('active');
+            }
+
+            // Hitung indeks slide berikutnya
+            currentSlideIndex = (currentSlideIndex + 1) % slideData.length;
+            const nextSlideEl = slides[currentSlideIndex];
+
+            // Tampilkan slide berikutnya
+            if (nextSlideEl) {
+                nextSlideEl.classList.add('active');
+                
+                // Ubah background body
+                bodyEl.style.background = nextSlideEl.dataset.bgColor;
+
+                // Tampilkan pesan jika ada setelah jeda singkat
+                setTimeout(() => {
+                    const message = nextSlideEl.dataset.message;
+                    if (message) {
+                        messageBox.textContent = message;
+                        messageBox.classList.add('visible');
+                    } else {
+                        messageBox.classList.remove('visible');
+                    }
+                }, 500); // Tunggu 0.5 detik setelah transisi slide dimulai
+            }
+        }
+
+        // Fungsi untuk memulai slideshow setelah klik tombol
+        function startSlideshow() {
+            introOverlay.style.display = 'none';
+            createSlides();
+            // Tampilkan slide pertama segera
+            nextSlide(); 
+            // Mulai interval untuk slide berikutnya (setelah slide pertama ditampilkan)
+            setInterval(nextSlide, slideDuration);
+        }
+
+        // Tambahkan event listener ke tombol mulai
+        startButton.addEventListener('click', startSlideshow);
+    </script>
+</body>
+</html>
